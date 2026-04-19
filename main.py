@@ -13,7 +13,7 @@ firebase_admin.initialize_app(cred, {
 ref = db.reference('tap_logs')
 
 app = Flask(__name__)
-
+#use as json
 FILE_NAME = "tap_logs.txt"
 
 
