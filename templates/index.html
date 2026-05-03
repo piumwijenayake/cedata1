@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Tap Logger</title>
+    <meta charset="UTF-8">
+
+    <script>
+        let taps = [];
+        let tapCount = 0;
+        let startTime = 0;
+        let sessionId = Date.now();
+        let device = "";
+        let showFeedback = Math.random() > 0.5;
+
+        function selectDevice(type) {
+            device = type;
+            document.getElementById("device").style.display = "none";
+            document.getElementById("main").style.display = "block";
+        }
+
+        function tapStart() {
+            startTime = Date.now();
+        }
+
+        function tapEnd() {
+            let endTime = Date.now();
+            tapCount++;
+
+            let tap = {
+                tapSequenceNumber: tapCount,
+                startTimestamp: startTime,
+                endTimestamp: endTime,
+                interfaceType: showFeedback ? "feedbackshown" : "nofeedback",
+                sessionId: sessionId,
+                device: device
+            };
+
+            taps.push(tap);
+
+            // 🔥 Show average if feedback enabled
+            if (showFeedback) {
+                let total = taps.reduce((sum, t) => sum + (t.endTimestamp - t.startTimestamp), 0);
+                let avg = total / taps.length;
+                document.getElementById("info").innerText = "Mean: " + Math.round(avg) + " ms";
+            }
+
+            // 🔥 Show tap count
+            document.getElementById("count").innerText = "Taps: " + tapCount;
+
+            // 🔥 Send after 10 taps
+            if (tapCount >= 10) {
+                sendData();
+            }
+        }
+
+        function sendData() {
+            fetch("http://127.0.0.1:5000/saveTaps", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ taps: taps })
+            })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById("main").innerHTML = "<h2>Data Saved ✅</h2>";
+            })
+            .catch(err => {
+                console.error(err);
+                alert("Error sending data!");
+            });
+        }
+    </script>
+</head>
+
+<body>
+
+<h2>Select Device</h2>
+<div id="device">
+    <button onclick="selectDevice('android')">Android</button>
+    <button onclick="selectDevice('pc')">PC</button>
+</div>
+
+<div id="main" style="display:none;">
+    <h3>Tap the button</h3>
+    <div id="info"></div>
+    <div id="count"></div>
+
+    <button
+        onmousedown="tapStart()"
+        onmouseup="tapEnd()"
+        ontouchstart="tapStart()"
+        ontouchend="tapEnd()"
+        style="padding:20px; font-size:20px;">
+        TAP
+    </button>
+</div>
+
+</body>
+</html>
